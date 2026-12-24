@@ -1,5 +1,5 @@
-const cacheName='kids-play-v3'
-const files=['./','./index.html','./mobile.css','./school.js','./illustrations.js','./manifest.webmanifest','./logo.svg','./icon-192.png','./icon-512.png']
+const cacheName='kids-play-v4'
+const files=['./','./index.html','./mobile.css','./app.js','./school.js','./illustrations.js','./manifest.webmanifest','./logo.svg','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)))
 })
