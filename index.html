@@ -143,18 +143,22 @@ article:nth-child(even) .contacts{justify-content:flex-end}
  @keyframes tileIn{from{opacity:0;translate:0 25px;scale:.55}75%{scale:1.08}to{opacity:1;translate:0 0;scale:1}}
  @keyframes centreIn{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 }
+.tour-mode body>:is(#home,#welcome){display:none}
+.tour-mode{background:#102e27;overflow:hidden}
 </style>
 <link rel="stylesheet" href="mobile.css">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#fff9ef">
+<meta name="theme-color" content="#101c34" media="(max-width:760px) and (orientation:portrait)">
 <div id="welcome" aria-hidden="true"><span></span></div>
 <main id="home"><div id="story" style="position:absolute;top:100vh"></div>
 <div class="stage">
 
 <canvas aria-hidden="true"></canvas>
 <header>
-<a class="brand" href="#home"><img src="logo.svg" alt="" width="78" height="69"><span id="name"></span></a>
+<a class="brand" href="#home"><img src="logo.png" alt="" width="78" height="66"><span id="name"></span></a>
 <nav></nav>
 <a class="action" href="#visit"><span id="visitLabel"></span> <span>↗</span></a>
 <button id="menu" aria-controls="chapters" aria-label="School menu" aria-expanded="false">☰</button></header>
@@ -163,4 +167,4 @@ article:nth-child(even) .contacts{justify-content:flex-end}
 </div></main>
 <script src="illustrations.js"></script>
 <script src="school.js"></script>
-<script src="app.js"></script></html>
+<script src="tour.js"></script></html>

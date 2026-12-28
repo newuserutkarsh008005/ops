@@ -12,6 +12,21 @@ const pages = scenes.map(([label,title,accent,body],i)=>{
   const heading = document.createElement(i?'h2':'h1')
   const emphasis = document.createElement('em')
   emphasis.textContent = accent
+  const letters = document.createElement('span')
+  letters.className = 'letters'
+  letters.setAttribute('aria-hidden','true')
+  heading.setAttribute('aria-label',title+' '+accent)
+  for(const [order,letter] of Array.from(accent).entries()){
+    const glyph = document.createElement('span')
+    glyph.textContent = letter
+    glyph.style.setProperty('--order',order)
+    letters.append(glyph)
+  }
+  if([0,9,13].includes(i)){
+    page.classList.add('depth-scene')
+    emphasis.append(letters)
+  }
+  heading.dataset.effect = ['bounce','turn','wave'][i%3]
   if(i===0){
     const tiles=document.createElement('span')
     tiles.className='tiles'
@@ -31,6 +46,16 @@ const pages = scenes.map(([label,title,accent,body],i)=>{
   heading.style.setProperty('--heading',headingColours[i%headingColours.length])
   page.children[1].replaceWith(heading)
   page.lastChild.textContent = body
+  if(i<scenes.length-1){
+    const paragraph=page.lastChild
+    paragraph.replaceChildren()
+    for(const [index,word] of body.split(' ').entries()){
+      const token=document.createElement('span')
+      token.textContent=word
+      token.style.setProperty('--word',index)
+      paragraph.append(token,' ')
+    }
+  }
   if(i===scenes.length-1){
     page.lastChild.textContent=school.address+'\n'+body
   }
@@ -164,6 +189,10 @@ const photos=school.photos.map((src,i)=>{
     stage.insertBefore(photo,canvas)
     lastPhoneScroll=null
   }
+  photo.onerror=()=>{
+    photo.onerror=null
+    photo.src=school.photos[i%2]
+  }
   photo.decoding='async'
   if(i===0){
     photo.fetchPriority='high'
@@ -247,6 +276,20 @@ function drawStory(ms,progress,cx,cy,scale){
 }
 
 const chapterCopies=pages.map(page=>page.querySelector('.chapter-copy'))
+if(!reduced && !CSS.supports('animation-timeline:view()') && 'IntersectionObserver' in window){
+  const reveal=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting){
+        entry.target.classList.remove('waiting')
+        reveal.unobserve(entry.target)
+      }
+    }
+  },{threshold:.35})
+  for(const page of pages.slice(1)){
+    page.classList.add('waiting')
+    reveal.observe(page)
+  }
+}
 // Each effect follows scroll distance, so reversing a swipe retraces it.
 const phoneChapters=[
   'focus','glide','page','page','float','glide','focus',
@@ -323,6 +366,7 @@ function updatePhoneDepth(position){
 
 // Reveal the next photo over a full-strength base so the image never flashes
 // to the background between two loaded frames.
+const foregrounds=new Map()
 function updatePhonePhotos(index,blend,position){
   const first=index%photos.length
   const second=(index+1)%photos.length
@@ -334,16 +378,36 @@ function updatePhonePhotos(index,blend,position){
     const incoming=i===second
     const active=i===first || incoming
     const depth=clampUnit(position-index)-(incoming?1:0)
-    photo.style.setProperty('--layer',incoming?1:0)
+    photo.style.setProperty('--layer',incoming?2:0)
     photo.style.setProperty('--wipe',incoming && sweep && ready
       ?'circle('+blend*125+'% at '+origin+')':'none')
     if(!active){
       photo.style.opacity=0
+      foregrounds.get(i)?.remove()
       return
     }
+    const chapter=incoming?index+1:index
+    const framing=['50%','27%','73%'][Math.floor(chapter/photos.length)%3]
+    photo.style.setProperty('--framing',framing)
     photo.style.setProperty('--drift',(-5*depth)+'%')
-    photo.style.setProperty('--zoom',1.13+.055*(1-Math.abs(depth)))
+    photo.style.setProperty('--zoom',1.16+.12*depth)
     photo.style.opacity=incoming && ready && !sweep?blend:1
+    if(!pages[chapter].classList.contains('depth-scene') || !photo.naturalWidth){
+      foregrounds.get(i)?.remove()
+      return
+    }
+    let front=foregrounds.get(i)
+    if(!front){
+      front=photo.cloneNode()
+      front.classList.add('near-plane')
+      foregrounds.set(i,front)
+    }
+    if(!front.isConnected)photo.after(front)
+    front.style.cssText=photo.style.cssText
+    front.style.setProperty('--drift',(-9*depth)+'%')
+    front.style.setProperty('--zoom',1.23+.19*depth)
+    front.style.setProperty('--layer',incoming?3:1)
+    photo.style.setProperty('--layer',incoming?2:0)
   })
 }
 
@@ -386,7 +450,7 @@ function draw(ms){
   photos.forEach((photo,i)=>{
     const distance=Math.abs(motion-i)%photos.length
     const gap=Math.min(distance,photos.length-distance)
-    if(gap<=1 && !photo.hasAttribute('src') && position>0){
+    if(gap<=1 && !photo.hasAttribute('src') && (position>0 || phone)){
       photo.src=school.photos[i]
     }
     if(!travelling)photo.style.opacity=Math.max(0,1-gap)
@@ -421,7 +485,6 @@ function draw(ms){
   if(showStory)drawStory(ms,motion-2,cx,cy,scale)
   else storyButton.style.display='none'
   if(phone)return
-
   stage.style.setProperty('--art',cx/width*100+'%')
   stage.style.setProperty('--art-y',cy/height*100+'%')
   if(!particles){
@@ -430,14 +493,17 @@ function draw(ms){
       phase:random()*tau,brightness:random(),drift:random()
     }))
   }
+  const pointCount=particles.length
+  const starCount=stars.length
   ctx.fillStyle='#ad6500'
-  for(const [x,y,s] of stars){
+  for(let starIndex=0;starIndex<starCount;starIndex++){
+    const [x,y,s]=stars[starIndex]
     ctx.globalAlpha=s*.52
     ctx.fillRect(x*width,(y*height+time*s*5)%height,s*1.7,s*1.7)
   }
   ctx.globalCompositeOperation='source-over'
   const swirl=blend*(1-blend)*4
-  const count=particles.length
+  const count=pointCount
   const origin=blend<1?drawingFor(index,count):null
   const destination=blend>0?drawingFor(index+1,count):null
   for(let pointIndex=0;pointIndex<count;pointIndex++){

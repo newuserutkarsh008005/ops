@@ -1,3 +1,6 @@
+const campusPhotos = ['sbmawxv80q','24o03tj3kz','ynv7650yrw','6y54jmt50g','rkw5zu6e2e','0m1fhi3g0u'].map(id =>
+  'https://content.jdmagicbox.com/comp/muzaffarpur/f1/9999px621.x621.220318230904.r8f1/catalogue/kids-play-centre-ramna-muzaffarpur-kindergartens-'+id+'.jpg'
+)
 window.school = {
   name: 'Kids Play Centre',
   location: 'Ramna, Muzaffarpur',
@@ -5,9 +8,7 @@ window.school = {
   phone: '+91 70797 40780',
   maps: 'https://www.google.com/maps/place/Kids+Play+Centre/@26.1127276,85.3930508,17z/data=!3m1!4b1!4m6!3m5!1s0x39ed1102eee6b3d1:0x7141d9c46f9ee0d6!8m2!3d26.1127276!4d85.3930508!16s%2Fg%2F11j42707nv',
   gallery: 'https://www.justdial.com/Muzaffarpur/Kids-Play-Centre-Ramna/9999PX621-X621-220318230904-R8F1_BZDET/photos',
-  photos: ['sbmawxv80q','24o03tj3kz','ynv7650yrw','6y54jmt50g','rkw5zu6e2e','0m1fhi3g0u'].map(id =>
-    'https://content.jdmagicbox.com/comp/muzaffarpur/f1/9999px621.x621.220318230904.r8f1/catalogue/kids-play-centre-ramna-muzaffarpur-kindergartens-'+id+'.jpg'
-  ),
+  photos: campusPhotos,
   social: 'https://www.instagram.com/kidsplaycentre/',
   address: 'Miscot Lane No. 6, Ramna, Mithanpura, Muzaffarpur, Bihar 842002',
   // Navigation pairs contain the link text and chapter number, starting at zero.
