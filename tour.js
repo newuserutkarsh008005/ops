@@ -54,6 +54,10 @@ try{savedTheme=localStorage.getItem('kids-play-theme')||'light'}catch{}
 function setTheme(theme){
   const dark=theme==='dark'
   root.host.dataset.theme=theme
+  document.documentElement.style.backgroundColor=dark?'#101114':'#102e27'
+  document.body.style.backgroundColor=dark?'#101114':'#102e27'
+  const browserTheme=document.querySelector('meta[name=theme-color]')
+  if(browserTheme)browserTheme.content=dark?'#101114':'#102e27'
   themeToggle.setAttribute('aria-checked',String(dark))
   themeToggle.setAttribute('aria-label',dark?'Use light theme':'Use dark theme')
   try{localStorage.setItem('kids-play-theme',theme)}catch{}
