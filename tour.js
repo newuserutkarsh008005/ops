@@ -40,6 +40,7 @@ root.innerHTML = `
     ${actions(id)}
   </div>
 </section>`).join('')}</main>
+<aside class="install-card" hidden><span>Keep Kids Play Centre close by</span><button type="button">Install app</button><button class="install-dismiss" type="button" aria-label="Dismiss install prompt">×</button></aside>
 <div class="rail">${chapters.map(([id,name])=>`<a aria-label="${name}" href="#${id}"></a>`).join('')}</div>`
 const openingTitle=root.querySelector('#start h1 span')
 openingTitle.setAttribute('aria-label',openingTitle.textContent)
@@ -59,6 +60,23 @@ function setTheme(theme){
 }
 setTheme(savedTheme)
 themeToggle.onclick=()=>setTheme(root.host.dataset.theme==='dark'?'light':'dark')
+let installPrompt=null
+const installCard=root.querySelector('.install-card')
+const installButton=installCard.querySelector('button:not(.install-dismiss)')
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault()
+  installPrompt=event
+  installCard.hidden=false
+})
+installButton.onclick=async()=>{
+  if(!installPrompt)return
+  installPrompt.prompt()
+  await installPrompt.userChoice
+  installPrompt=null
+  installCard.hidden=true
+}
+installCard.querySelector('.install-dismiss').onclick=()=>{installCard.hidden=true}
+window.addEventListener('appinstalled',()=>{installCard.hidden=true;installPrompt=null})
 const main = root.querySelector('main')
 const opening = root.querySelector('.opening')
 opening.addEventListener('animationend',event=>{if(event.target===opening && event.animationName==='openingOut')opening.remove()})
