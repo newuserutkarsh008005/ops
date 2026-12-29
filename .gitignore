@@ -1,0 +1,5 @@
+.env
+uploads/photos.json
+uploads/trash.json
+uploads/activity.json
+uploads/admin-password.json

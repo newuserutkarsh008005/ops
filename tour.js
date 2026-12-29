@@ -1,5 +1,6 @@
 (()=>{
 const phoneLayout = matchMedia('(max-width:760px), (max-height:500px) and (pointer:coarse)')
+const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 const tour = document.createElement('div')
 tour.id = 'tour'
 document.body.append(tour)
@@ -19,7 +20,7 @@ function actions(id){
     case 'play':return `<div class="reel" aria-label="Learning activities">
       ${ideas.map(([label,title,accent,body],i)=>`<button class="reel-card" type="button" aria-label="${title} ${accent}" data-index="${i}"><img src="${['play','learning','friends','welcome','entrance','play'][i]}.jpg" alt="" loading="lazy"><span class="reel-card-copy"><small>${label}</small><strong>${title} ${accent}</strong></span></button>`).join('')}
     </div><div class="reel-bottom"><p id="idea" aria-live="polite"></p><div class="reel-controls"><button aria-label="Previous activity">←</button><span>1 / ${ideas.length}</span><button aria-label="Next activity">→</button></div></div>`
-    case 'moments':return '<a class="pill" href="'+school.gallery+'">See school photos ↗</a>'
+    case 'moments':return '<div class="uploaded-gallery" aria-label="Recent school photos"></div><a class="pill" href="gallery.html">See all school photos ↗</a>'
     case 'admissions':return '<a class="pill" href="'+call+'">Call about admissions ↗</a>'
     case 'visit':return '<a class="pill" href="'+call+'">Call '+school.phone+' ↗</a><div class="links"><a href="'+school.maps+'">Directions ↗</a><a href="'+school.social+'">Instagram ↗</a></div>'
   }
@@ -29,7 +30,7 @@ root.innerHTML = `
 <header><a href="#start"><img width="66" height="56" src="logo.png" alt="Kids Play Centre"></a>
 <a class="visit" href="#visit">Plan a visit ↗</a><button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Use dark theme"><span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 1.8v2M12 20.2v2M1.8 12h2M20.2 12h2M4.8 4.8l1.4 1.4m11.6 11.6 1.4 1.4m0-14.4-1.4 1.4M6.2 17.8l-1.4 1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.7 15.2A8.4 8.4 0 0 1 8.8 4.3 8.7 8.7 0 1 0 19.7 15.2Z"/></svg></span></button></header>
 
-<div class="opening" role="button" tabindex="0" aria-label="Enter Kids Play Centre with sound"><div class="opening-mark"><img src="logo.png" alt=""></div><span>Welcome to Kids Play Centre</span></div>
+<div class="opening" role="button" tabindex="0" aria-label="Enter Kids Play Centre with sound"><div class="opening-mark"><img src="logo.png" alt=""></div><span aria-hidden="true"></span></div>
 <main>${chapters.map(([id,name,image,label,title,accent,body],i)=>`
 <section id="${id}" aria-label="${name}">
   <div class="frame"><img src="${image}.jpg" alt="" fetchpriority="${i?'auto':'high'}"></div>
@@ -82,6 +83,8 @@ installButton.onclick=async()=>{
 installCard.querySelector('.install-dismiss').onclick=()=>{installCard.hidden=true}
 window.addEventListener('appinstalled',()=>{installCard.hidden=true;installPrompt=null})
 const main = root.querySelector('main')
+const sections = [...main.querySelectorAll('section')]
+const dots = [...root.querySelectorAll('.rail a')]
 const opening = root.querySelector('.opening')
 opening.addEventListener('animationend',event=>{if(event.target===opening && event.animationName==='openingOut')opening.remove()})
 let playedOpeningSound=false
@@ -172,6 +175,48 @@ function selectIdea(index,scroll=true,card=originals[((index%ideas.length)+ideas
   if(scroll)centerCard(card,true)
 }
 selectIdea(0,false)
+async function loadUploadedPhotos(){
+  try{
+    const response=await fetch('/api/photos',{cache:'no-store'})
+    if(!response.ok)return
+    const uploaded=await response.json()
+    let uploadedIndex=0
+    for(const photo of uploaded){
+      if(!photo || typeof photo.src!=='string' || !(photo.src.startsWith('/uploads/') || /^https:\/\/res\.cloudinary\.com\//.test(photo.src)))continue
+      const photoName=String(photo.name||'School photo')
+      const card=document.createElement('button')
+      card.className='reel-card';card.type='button';card.dataset.index=String(ideas.length+uploadedIndex);card.setAttribute('aria-label',photoName)
+      const cardImage=document.createElement('img');cardImage.src=photo.src;cardImage.alt='';cardImage.loading='lazy'
+      const cardCopy=document.createElement('span');cardCopy.className='reel-card-copy'
+      const label=document.createElement('small');label.textContent='School photo'
+      const title=document.createElement('strong');title.textContent=photoName
+      cardCopy.append(label,title);card.append(cardImage,cardCopy)
+      const insertionIndex=reelCards.length-ideas.length+uploadedIndex
+      reel.insertBefore(card,reel.children[insertionIndex]||null)
+      reelCards.splice(insertionIndex,0,card)
+      card.onclick=()=>{pauseUntil=Date.now()+8000;selectIdea(Number(card.dataset.index),true,card)}
+      uploadedIndex++
+    }
+  }catch{}
+}
+loadUploadedPhotos()
+async function loadMomentsPreview(){
+  const gallery=root.querySelector('.uploaded-gallery')
+  try{
+    const response=await fetch('/api/photos',{cache:'no-store'})
+    if(!response.ok)return
+    const photos=await response.json()
+    for(const photo of photos.slice(0,5)){
+      if(!photo||typeof photo.src!=='string')continue
+      const link=document.createElement('a');link.href='gallery.html';link.className='moment-card'
+      const image=document.createElement('img');image.src=photo.src;image.alt=photo.name||'School moment';image.loading='lazy'
+      const caption=document.createElement('span');caption.textContent=photo.name||'School moment'
+      link.append(image,caption);gallery.append(link)
+    }
+  }catch{}
+}
+loadMomentsPreview()
+
 requestAnimationFrame(()=>centerCard(originals[0]))
 reelCards.forEach(card=>card.onclick=()=>{
   pauseUntil=Date.now()+8000
@@ -222,6 +267,7 @@ new ResizeObserver(paintTour).observe(main)
 function chooseLayout(){
   tour.hidden=!phoneLayout.matches
   document.documentElement.classList.toggle('tour-mode',phoneLayout.matches)
+  document.documentElement.classList.remove('mobile-starting')
   if(!phoneLayout.matches && !document.querySelector('script[src="app.js"]')){
     const script=document.createElement('script')
     script.src='app.js'
