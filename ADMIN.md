@@ -16,6 +16,10 @@ node --env-file=.env server.mjs
 
 Open `http://localhost:4173/admin`. Set `PORT` to change the port. Admin sessions are held in server memory and expire when the server restarts. Host the server behind HTTPS before using it publicly.
 
-## Deploying the Node app
+## Deploying on Render Free
 
-Railway is a simple fit for this project because it runs the Node server and supports persistent volumes. Connect the GitHub repository, use `npm start`, attach a volume mounted at `/data`, and set `DATA_DIR=/data`. Add `CLOUDINARY_URL` and a strong `ADMIN_PASSWORD` as Railway service variables; do not commit `.env`. This keeps photo metadata, trash, activity, and the changed admin password across deploys. The app can also run on another Node host if it provides persistent storage at `DATA_DIR`.
+Render Free web services have an ephemeral filesystem. Set up a PostgreSQL database (for example, a free Neon project) and add its connection string as `DATABASE_URL` in the Render service's Environment settings. When `DATABASE_URL` is present, Prisma stores photo metadata, trash, activity, and the changed admin password in PostgreSQL; Cloudinary continues storing the image files. Without `DATABASE_URL`, the app uses local JSON files, which Render may clear on restarts or deploys.
+
+For the Render web service, use the repository root, build command `npm install && npx prisma migrate deploy`, and start command `npm start`. Add `DATABASE_URL`, `CLOUDINARY_URL`, and a strong `ADMIN_PASSWORD` as environment variables in Render. Do not commit `.env` or paste these values into GitHub.
+
+To keep this app on the free plan, choose Render's Free compute and a free PostgreSQL tier. Free services can spin down while idle, and the first request after that can take about a minute. Back up the database and Cloudinary account separately.

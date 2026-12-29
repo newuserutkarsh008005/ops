@@ -3,8 +3,10 @@ import { createReadStream, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { PrismaClient } from '@prisma/client'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
+const database = process.env.DATABASE_URL ? new PrismaClient() : null
 const uploads = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, 'uploads')
 const indexFile = path.join(uploads, 'photos.json')
 const trashFile = path.join(uploads, 'trash.json')
@@ -21,9 +23,38 @@ const sessions = new Set()
 const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.svg':'image/svg+xml' }
 
 await fs.mkdir(uploads, { recursive: true })
-for (const file of [indexFile,trashFile,activityFile]) try { await fs.access(file) } catch { await fs.writeFile(file, '[]\n') }
-async function readJson(file) { return JSON.parse(await fs.readFile(file,'utf8')) }
-async function writeJson(file,value) { await fs.writeFile(file,JSON.stringify(value,null,2)+'\n') }
+if (database) {
+  for (const file of [indexFile,trashFile,activityFile,passwordFile]) {
+    const key = path.basename(file)
+    const existing = await database.appState.findUnique({ where: { key } })
+    if (!existing) {
+      try {
+        const value = JSON.parse(await fs.readFile(file, 'utf8'))
+        await database.appState.createMany({ data: [{ key, value }], skipDuplicates: true })
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+        if (key !== 'admin-password.json') await database.appState.createMany({ data: [{ key, value: [] }], skipDuplicates: true })
+      }
+    }
+  }
+} else {
+  for (const file of [indexFile,trashFile,activityFile]) try { await fs.access(file) } catch { await fs.writeFile(file, '[]\n') }
+}
+async function readJson(file) {
+  if (database) {
+    const result = await database.appState.findUnique({ where: { key: path.basename(file) } })
+    if (result) return result.value
+    const error = new Error('ENOENT'); error.code = 'ENOENT'; throw error
+  }
+  return JSON.parse(await fs.readFile(file,'utf8'))
+}
+async function writeJson(file,value) {
+  if (database) {
+    await database.appState.upsert({ where: { key: path.basename(file) }, create: { key: path.basename(file), value }, update: { value } })
+    return
+  }
+  await fs.writeFile(file,JSON.stringify(value,null,2)+'\n')
+}
 async function readList(file) {
   try {
     const value=await readJson(file)
@@ -270,4 +301,4 @@ const server=createServer(async(req,res)=>{
     createReadStream(file).pipe(res)
   } catch(error) { console.error(error); if(!res.headersSent)send(res,500,{error:'Server error.'}) }
 })
-server.listen(port,()=>console.log(`Kids Play Centre on http://localhost:${port}  |  Admin panel at /admin`))
+server.listen(port,()=>console.log(`Kids Play Centre on http://localhost:${port}  |  Admin panel at /admin  |  Storage: ${database?'PostgreSQL':'local JSON files'}`))
