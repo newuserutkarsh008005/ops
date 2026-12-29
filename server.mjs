@@ -5,7 +5,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import { fileURLToPath } from 'node:url'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
-const uploads = path.join(root, 'uploads')
+const uploads = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, 'uploads')
 const indexFile = path.join(uploads, 'photos.json')
 const trashFile = path.join(uploads, 'trash.json')
 const activityFile = path.join(uploads, 'activity.json')

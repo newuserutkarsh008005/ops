@@ -15,3 +15,7 @@ node --env-file=.env server.mjs
 ```
 
 Open `http://localhost:4173/admin`. Set `PORT` to change the port. Admin sessions are held in server memory and expire when the server restarts. Host the server behind HTTPS before using it publicly.
+
+## Deploying the Node app
+
+Railway is a simple fit for this project because it runs the Node server and supports persistent volumes. Connect the GitHub repository, use `npm start`, attach a volume mounted at `/data`, and set `DATA_DIR=/data`. Add `CLOUDINARY_URL` and a strong `ADMIN_PASSWORD` as Railway service variables; do not commit `.env`. This keeps photo metadata, trash, activity, and the changed admin password across deploys. The app can also run on another Node host if it provides persistent storage at `DATA_DIR`.
